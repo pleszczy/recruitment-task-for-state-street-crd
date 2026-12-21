@@ -42,8 +42,12 @@ class FleetConcurrencyTest {
   void should_never_double_book_a_car_when_concurrent_requests_overlap() {
     var fleet = suvs(2);
 
-    var requests = sendConcurrently(i -> fleet.reserve(SUV, jan(1 + i % 10), 1 + i % 3));
+    var requests = sendConcurrently(i -> fleet.reserve(SUV, startOf(i), daysOf(i)));
 
+    // there are no cancels, so the cars that were busy when a request was refused are still busy
+    IntStream.range(0, REQUESTS)
+        .filter(i -> requests.get(i).state() == Future.State.FAILED)
+        .forEach(i -> assertEquals(0, fleet.availableCars(SUV, startOf(i), daysOf(i))));
     succeeded(requests).stream()
         .collect(groupingBy(r -> r.getCar().getId()))
         .values()
@@ -81,6 +85,14 @@ class FleetConcurrencyTest {
 
   private static Fleet suvs(int count) {
     return new FleetConfiguration().buildCarFleet(new FleetProperties(Map.of(SUV, count)));
+  }
+
+  private static LocalDateTime startOf(int request) {
+    return jan(1 + request % 10);
+  }
+
+  private static int daysOf(int request) {
+    return 1 + request % 3;
   }
 
   private static LocalDateTime jan(int day) {
