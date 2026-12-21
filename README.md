@@ -126,9 +126,9 @@ The same requests for IntelliJ's HTTP client are in [`src/main/resources/reserva
 
 ## Micronaut 5.2.10 Documentation
 
-- [User Guide](https://docs.micronaut.io/5.2.10/guide/index.html)
-- [API Reference](https://docs.micronaut.io/5.2.10/api/index.html)
-- [Configuration Reference](https://docs.micronaut.io/5.2.10/guide/configurationreference.html)
+- [User Guide](https://docs.micronaut.io/5.2.x/core/)
+- [API Reference](https://micronaut-projects.github.io/micronaut-docs/5.2.x/api/)
+- [Configuration Reference](https://docs.micronaut.io/5.2.x/configuration-reference/)
 - [Micronaut Guides](https://guides.micronaut.io/index.html)
 
 ---
