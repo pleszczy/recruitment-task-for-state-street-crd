@@ -1,0 +1,86 @@
+# Run from the top: the first request sets {{start}} to one hour from now
+@host = http://localhost:8080
+
+# --- Van ---
+
+### Availability of vans for 3 days
+< {% client.global.set("start", new Date(Date.now() + 3600000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)); %}
+GET {{host}}/availability?carType=VAN&start={{start}}&days=3
+
+### Reserve a van for 3 days
+POST {{host}}/reservations
+Content-Type: application/json
+
+{
+  "carType": "VAN",
+  "start": "{{start}}",
+  "days": 3
+}
+
+> {% client.global.set("vanReservationId", response.body.id); %}
+
+### Get the van reservation
+GET {{host}}/reservations/{{vanReservationId}}
+
+### Cancel the van reservation
+DELETE {{host}}/reservations/{{vanReservationId}}
+
+### All van reservations
+GET {{host}}/reservations?carType=VAN
+
+# --- Sedan ---
+
+### Availability of sedans for 3 days
+GET {{host}}/availability?carType=SEDAN&start={{start}}&days=3
+
+### Reserve a sedan for 3 days
+POST {{host}}/reservations
+Content-Type: application/json
+
+{
+  "carType": "SEDAN",
+  "start": "{{start}}",
+  "days": 3
+}
+
+> {% client.global.set("sedanReservationId", response.body.id); %}
+
+### Get the sedan reservation
+GET {{host}}/reservations/{{sedanReservationId}}
+
+### Cancel the sedan reservation
+DELETE {{host}}/reservations/{{sedanReservationId}}
+
+### All sedan reservations
+GET {{host}}/reservations?carType=SEDAN
+
+# --- SUV ---
+
+### Availability of SUVs for 3 days
+GET {{host}}/availability?carType=SUV&start={{start}}&days=3
+
+### Reserve an SUV for 3 days
+POST {{host}}/reservations
+Content-Type: application/json
+
+{
+  "carType": "SUV",
+  "start": "{{start}}",
+  "days": 3
+}
+
+> {% client.global.set("suvReservationId", response.body.id); %}
+
+### Get the SUV reservation
+GET {{host}}/reservations/{{suvReservationId}}
+
+### Cancel the SUV reservation
+DELETE {{host}}/reservations/{{suvReservationId}}
+
+### All SUV reservations
+GET {{host}}/reservations?carType=SUV
+
+# --- All reservations ---
+
+### All reservations
+GET {{host}}/reservations
