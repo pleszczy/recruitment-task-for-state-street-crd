@@ -1,0 +1,28 @@
+@startuml architecture
+!pragma layout smetana
+skinparam rectangle {
+  RoundCorner 12
+}
+
+actor Client
+
+package "infrastructure.rest" {
+  rectangle "**ReservationController**\nREST endpoints" as Controller
+}
+
+package "config" {
+  rectangle "**FleetConfiguration**\nbuilds the fleet\nfrom application.yml" as Config
+}
+
+package "domain" {
+  rectangle "**Fleet**\npicks a free car" as Fleet
+  rectangle "**Car**\nrefuses overlapping bookings" as Car
+  rectangle "**Reservation**\ncar, period, status" as Reservation
+}
+
+Client -down-> Controller : HTTP
+Controller -down-> Fleet
+Config -down-> Fleet : builds
+Fleet -down-> Car
+Car -down-> Reservation : creates
+@enduml

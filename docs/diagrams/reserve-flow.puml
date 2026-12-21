@@ -1,0 +1,20 @@
+@startuml reserve-flow
+actor Client
+participant "REST API" as Api
+participant Fleet
+participant Car
+
+Client -> Api : POST /reservations
+Api -> Fleet : reserve(carType, start, days)
+loop each car of the type, until one accepts
+  Fleet -> Car : tryBook(period)
+  Car --> Fleet : booked or refused
+end
+alt a car accepted
+  Fleet --> Api : reservation
+  Api --> Client : 201 Created
+else no car is free
+  Fleet --> Api : CarUnavailableException
+  Api --> Client : 409 Conflict
+end
+@enduml
