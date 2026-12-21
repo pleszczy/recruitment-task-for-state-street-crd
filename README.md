@@ -15,7 +15,7 @@ free for the whole period, or refuses when none is. Reservations can also be lis
 - **Object-oriented design.** It's a recruitment task meant to test the good old object-oriented principles. A database with transactions and
   constraints would make it simpler, but it would hide the domain design and basic concurrency issues e.g. overbooking.
 - **Unit tests** prove the system meets the functional requirements.
-- **Not production-ready, no infrastructure.** The task asks to avoid purely infrastructural elements, so everything is held in memory abd database is used.
+- **Not production-ready, no infrastructure.** The task doesn't expect a production-ready solution and  asks to avoid purely infrastructural elements, so everything is held in memory and no database is used.
 
 ## Architecture
 
@@ -87,8 +87,7 @@ The same requests for IntelliJ's HTTP client are in [`src/main/resources/reserva
 - **In memory, one instance only, on purpose.** A crash or restart loses every reservation. The service can't be scaled out.
   An easy fix is a shared database e.g. PostgreSQL with an exclusion constraint that makes overbooking impossible:
   `EXCLUDE USING gist (car_id WITH =, tsrange(start_at, end_at) WITH &&) WHERE (status = 'CONFIRMED')`.
-  `car_id WITH =`
-  It was left out because the task asks for object-oriented design and to avoid purely infrastructural elements.
+  It was left out because the task asks for an object-oriented design and doesn't expect a production-ready solution.
   The constraint would do the overbooking check in SQL and hide the domain model that does it now.
 - **Not designed for high concurrency.** Booking uses pessimistic locking: each car is locked (`synchronized`) while
   it's checked and booked and every request for a type tries the cars in the same order, so concurrent requests for
@@ -96,9 +95,10 @@ The same requests for IntelliJ's HTTP client are in [`src/main/resources/reserva
   results stay correct, but throughput drops as more clients book the same type at once.
 - **Availability** A car reported free can be booked by someone else before the client books it.
   The booking itself is still safe.
-- **No idempotency.** A client that retries a `POST` after a retry can book twice. The fix is an
+- **No idempotency.** A client that retries a `POST` after a timeout can book twice. The fix is an
   `Idempotency-Key` header, with a retry returning the original reservation.
-- **Local wall-clock time.**
+- **Local wall-clock time.** Times have no time zone. `start` is checked against the server's clock in the server's
+  time zone, and `cancelledAt` is the server's local time, so a client in another time zone can be off by hours.
 - **A booking can't start "now".** A start in the past is rejected, and that's checked to the millisecond. So a
   start of 14:02 sent at 14:02:30 is already 30 seconds in the past and answers 400.
 - **Reservations are kept forever,** possible memory leak
@@ -118,7 +118,7 @@ The same requests for IntelliJ's HTTP client are in [`src/main/resources/reserva
     - No retries with backoff, so a transient failure fails the request.
     - No circuit breakers on the REST API, so a flood of requests can take the service down.
     - No bulkheads, e.g. a bounded connection pool for the database, so one slow dependency can tie up every thread.
-  - **Delivery:** no CI/CD pipeline, container image or infrasturcture/helm code etc.
+  - **Delivery:** no CI/CD pipeline, container image or infrastructure/helm code etc.
   - **API:** no versioning, and `GET /reservations` returns everything, with no pagination.
 - **The 365-day limit is an assumption.** The task sets no maximum rental length.
 

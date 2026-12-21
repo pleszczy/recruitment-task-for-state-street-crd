@@ -156,8 +156,9 @@ What changes in the code:
 | Concurrency control | A JVM lock per car               | The database's constraint and row locks  |
 | Infrastructure      | None                             | Database, migrations, connection pool    |
 
-This solution stays in memory because the task asks for object-oriented design and to avoid purely infrastructural
-elements. With the database, the rule would sit in SQL and the domain model would be little more than data.
+This solution stays in memory because the task asks for an object-oriented design and doesn't expect a
+production-ready solution. With the database, the rule would sit in SQL and the domain model would be little more
+than data.
 
 ## Diagrams
 
