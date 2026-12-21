@@ -17,13 +17,13 @@ repositories {
 dependencies {
     annotationProcessor("org.projectlombok:lombok")
     compileOnly("org.projectlombok:lombok")
-    // Compile-time check of routes, e.g. a {name} route variable with no matching method parameter fails the build
+    // Checks routes at compile time, e.g. the build fails if {id} in GET /reservations/{id} has no matching UUID id parameter
     annotationProcessor("io.micronaut:micronaut-http-validation")
     // Generates JSON (de)serializers at compile time for classes annotated with @Serdeable (no reflection)
     annotationProcessor("io.micronaut.serde:micronaut-serde-processor")
     annotationProcessor("io.micronaut.validation:micronaut-validation-processor")
     implementation("io.micronaut.validation:micronaut-validation")
-    // JSON runtime using the generated serializers; built on Jackson's streaming parser, supports Jackson annotations, not ObjectMapper
+    // JSON runtime using the generated serializers, built on Jackson's streaming parser, supports Jackson annotations
     implementation("io.micronaut.serde:micronaut-serde-jackson")
     implementation("io.micronaut:micronaut-http-client")
     runtimeOnly("ch.qos.logback:logback-classic")
@@ -60,8 +60,7 @@ micronaut {
         annotations("com.statestreet.*")
     }
     aot {
-        // Only optimized* tasks use these; flags that bake the build machine's environment into the artifact stay off
-        // Check https://micronaut-projects.github.io/micronaut-aot/latest/guide/ for more details
+        // Only optimized* tasks use these; flags that bake the build machine's environment into the artifact
         // Converts application.yml into Java code at build time (no YAML parsing at startup)
         convertYamlToJava = true
         // Would precompute config property keys from the build machine's environment variables
