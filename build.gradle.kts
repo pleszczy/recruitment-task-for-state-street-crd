@@ -17,7 +17,7 @@ repositories {
 dependencies {
     annotationProcessor("org.projectlombok:lombok")
     compileOnly("org.projectlombok:lombok")
-    // Checks routes at compile time, e.g. the build fails if {id} in GET /reservations/{id} has no matching UUID id parameter
+    // Checks routes at compile time, e.g. the build fails if {id} in GET /reservations/{id} has no matching id parameter
     annotationProcessor("io.micronaut:micronaut-http-validation")
     // Generates JSON (de)serializers at compile time for classes annotated with @Serdeable (no reflection)
     annotationProcessor("io.micronaut.serde:micronaut-serde-processor")
