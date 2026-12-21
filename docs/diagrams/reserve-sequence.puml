@@ -1,0 +1,36 @@
+@startuml reserve-sequence
+autonumber
+actor Client
+participant ReservationController as Controller
+participant Fleet
+participant "Car\n(each car of the type,\nin fleet order)" as Car
+participant ReservationMapper as Mapper
+
+Client -> Controller : POST /reservations\n{carType, start, days}
+Controller -> Fleet : reserve(carType, start, days)
+Fleet -> Fleet : Period.of(start, days)
+
+loop until a car accepts
+  Fleet -> Car : tryBook(period)
+  activate Car
+  note right of Car : synchronized on this car
+  alt period overlaps none of its bookings
+    Car -> Car : add new Reservation
+    Car --> Fleet : Optional.of(reservation)
+  else period overlaps a booking
+    Car --> Fleet : Optional.empty()
+  end
+  deactivate Car
+end
+
+alt a car accepted
+  Fleet -> Fleet : index reservation by id
+  Fleet --> Controller : reservation
+  Controller -> Mapper : toResponse(reservation)
+  Mapper --> Controller : ReservationResponse
+  Controller --> Client : 201 Created, Location: /reservations/{id}
+else no car of the type is free
+  Fleet --> Controller : CarUnavailableException
+  Controller --> Client : 409 Conflict
+end
+@enduml

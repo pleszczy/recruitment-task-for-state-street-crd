@@ -1,0 +1,33 @@
+@startuml database-schema
+!pragma layout smetana
+hide circle
+skinparam classAttributeIconSize 0
+
+entity car {
+  * id : uuid <<PK>>
+  --
+  * car_type : text <<CHECK in (SEDAN, SUV, VAN)>>
+}
+
+entity reservation {
+  * id : uuid <<PK>>
+  --
+  * car_id : uuid <<FK car.id>>
+  * start_at : timestamp
+  * end_at : timestamp
+  * status : text <<CHECK in (CONFIRMED, CANCELLED)>>
+  cancelled_at : timestamp
+}
+
+car ||--o{ reservation
+
+note bottom of reservation
+  CHECK (end_at > start_at)
+  EXCLUDE USING gist (
+    car_id WITH =,
+    tsrange(start_at, end_at) WITH &&
+  ) WHERE (status = 'CONFIRMED')
+
+  Requires: CREATE EXTENSION btree_gist
+end note
+@enduml

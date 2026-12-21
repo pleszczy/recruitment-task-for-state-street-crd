@@ -1,0 +1,95 @@
+@startuml domain-model
+!pragma layout smetana
+skinparam rectangle {
+  RoundCorner 12
+}
+
+package "infrastructure.rest" {
+  rectangle Controller [
+    **ReservationController**
+    ----
+    POST /reservations
+    GET /reservations?carType=
+    GET, DELETE /reservations/{id}
+    GET /availability
+    ----
+    CarUnavailableException → 409
+    ReservationNotFoundException → 404
+  ]
+  rectangle Mapper [
+    **ReservationMapper**
+    ----
+    Reservation → ReservationResponse
+  ]
+}
+
+package "config, props" {
+  rectangle Properties [
+    **FleetProperties**
+    ----
+    fleet.cars from application.yml
+    SEDAN: 5, SUV: 3, VAN: 2
+  ]
+  rectangle Factory [
+    **FleetConfiguration**
+    ----
+    builds the Fleet at startup,
+    one random UUID per car
+  ]
+}
+
+package "domain" {
+  rectangle Fleet [
+    **Fleet**
+    ----
+    cars of every type
+    every reservation, indexed by id
+    ----
+    reserve(carType, start, days):
+      books the first free car of the type
+    cancel(id), find(id), findAll(carType)
+    availableCars(carType, start, days)
+  ]
+  rectangle Car [
+    **Car**
+    ----
+    id, carType
+    its confirmed bookings
+    ----
+    tryBook(period):
+      books it only if it overlaps none of them
+    cancel(reservation): frees the period
+    ----
+    synchronized: each car is its own lock
+  ]
+  rectangle Reservation [
+    **Reservation**
+    ----
+    id, car, period
+    status: CONFIRMED or CANCELLED
+    cancelledAt
+  ]
+  rectangle Period [
+    **Period**
+    ----
+    [start, end): a car returned at 10:00
+    can go out again at 10:00
+    ----
+    overlaps(other)
+  ]
+  rectangle CarType [
+    **CarType**
+    ----
+    SEDAN, SUV, VAN
+  ]
+}
+
+Controller -down-> Fleet : calls
+Controller -right-> Mapper : maps responses
+Properties -down-> Factory : read by
+Factory -down-> Fleet : builds
+Fleet -down-> Car : owns 1..*
+Car -down-> Reservation : creates, cancels
+Reservation -right-> Period : covers
+Car -right-> CarType : is of
+@enduml
