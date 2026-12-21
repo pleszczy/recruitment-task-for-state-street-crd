@@ -17,7 +17,27 @@ free for the whole period, or refuses when none is. Reservations can also be lis
 - **Unit tests** prove the system meets the functional requirements.
 - **Not production-ready, no infrastructure.** The task asks to avoid purely infrastructural elements, so everything is held in memory abd database is used.
 
-The design, with diagrams of the domain model and a database alternative, is in [`docs/design.md`](docs/design.md).
+## Architecture
+
+A Micronaut service with the rules in plain Java objects. Micronaut only wires them up and exposes them over REST.
+
+- **`infrastructure.rest`:** `ReservationController` turns HTTP requests into calls on the domain and its exceptions
+  into 409 or 404. `ReservationMapper` turns reservations into response DTOs.
+- **`config`, `props`:** `FleetConfiguration` builds the `Fleet` at startup from `fleet.cars` in `application.yml`.
+- **`domain`:** `Fleet` picks a car for a booking. Each `Car` accepts a period only if it overlaps none of its
+  bookings. `Reservation` is a booking of one car, and `Period` its half-open interval `[start, end)`.
+
+Dependencies point into `domain`, never out of it.
+
+![Architecture](docs/diagrams/architecture.svg)
+
+A reservation asks the cars of the requested type, in fleet order, until one accepts. Each car is its own lock, so
+checking for an overlap and adding the booking happen as one step, and two requests can't book the same car for
+overlapping periods.
+
+![Reserving a car](docs/diagrams/reserve-flow.svg)
+
+More detail is in [`docs/design.md`](docs/design.md).
 
 ## Prerequisites
 
