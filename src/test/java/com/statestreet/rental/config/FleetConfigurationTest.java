@@ -16,7 +16,7 @@ class FleetConfigurationTest {
   private static final LocalDateTime START = LocalDateTime.of(2027, 1, 10, 10, 0);
 
   @Test
-  void should_build_configured_number_of_cars_of_each_type_with_unique_ids() {
+  void should_build_configured_number_of_cars_of_each_type() {
     var fleet = new FleetConfiguration().buildCarFleet(new FleetProperties(Map.of(VAN, 1, SEDAN, 2)));
 
     var sedan1 = fleet.reserve(SEDAN, START, 1);
