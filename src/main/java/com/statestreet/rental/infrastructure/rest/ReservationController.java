@@ -18,6 +18,8 @@ import io.micronaut.http.annotation.Error;
 import io.micronaut.http.annotation.Get;
 import io.micronaut.http.annotation.Post;
 import io.micronaut.http.annotation.QueryValue;
+import io.micronaut.scheduling.TaskExecutors;
+import io.micronaut.scheduling.annotation.ExecuteOn;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -28,6 +30,8 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
 @Controller
+// Getting off the Netty event loop
+@ExecuteOn(TaskExecutors.VIRTUAL)
 @RequiredArgsConstructor
 public class ReservationController {
   private final Fleet fleet;
