@@ -1,8 +1,6 @@
 micronaut:
   application:
     name: recruitment-task
-  serde:
-    write-dates-as-timestamps: false
 fleet:
   cars:
     SEDAN: 5
