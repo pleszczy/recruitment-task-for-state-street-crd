@@ -19,6 +19,7 @@ public class Car {
   @ToString.Exclude
   private final List<Reservation> reservations = new ArrayList<>();
 
+  // synchronized is safe on virtual threads: since JDK 24 (JEP 491) waiting on it no longer pins the carrier thread
   synchronized Optional<Reservation> tryBook(Period period) {
     if (!isFreeFor(period)) {
       return Optional.empty();

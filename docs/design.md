@@ -53,6 +53,22 @@ overlap and moves on to the next car. Requests that end up on different cars don
 index is a `ConcurrentHashMap`, and `status` and `cancelledAt` are `volatile`, so reads see a cancellation without
 taking the car's lock.
 
+**Virtual threads.** `ReservationController` runs every request on a virtual thread
+(`@ExecuteOn(TaskExecutors.VIRTUAL)`), not on Netty's event loop. A booking can wait on a car's lock, and a waiting
+virtual thread holds up nothing else, while a waiting event loop thread holds up every connection it serves.
+
+**Why `synchronized`.** It's safe on virtual threads on Java 27. JEP 491 (JDK 24) stopped `synchronized` from pinning a
+virtual thread to its carrier thread, which was the main reason to avoid it while virtual threads were new. It's also
+the simplest correct option, and the JVM optimizes it well. The `java.util.concurrent` alternatives are older; each
+one fits a specific need:
+
+| Option                                | What it gives over `synchronized`                                    | Fit here                                                                                    |
+|---------------------------------------|----------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| `ReentrantLock`                       | Fairness (`new ReentrantLock(true)`), `tryLock` with a timeout, interruptible waits | Would make waiting requests take turns, at some cost in throughput                |
+| `ReadWriteLock`                       | Many readers at once, one writer                                     | Lets `isFreeFor` run in parallel, but bookings dominate, so it gains little                 |
+| `StampedLock`                         | Optimistic reads with no locking at all                              | Not reentrant: `tryBook` calls `isFreeFor` under the lock, so they'd need restructuring     |
+| `AtomicReference` + compare-and-set   | Lock-free: build a new booking list, swap it in, retry on conflict   | Optimistic, like the database option below; cheap because each car has few bookings        |
+
 ## Cancelling
 
 `Fleet.cancel` finds the reservation and asks its car to cancel it. The car removes it from its bookings, which frees
