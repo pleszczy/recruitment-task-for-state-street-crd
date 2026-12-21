@@ -1,0 +1,138 @@
+# Car rental
+
+A simulated car rental system. A customer reserves a car of a given type from a date and time for a number of days. The system books a car of that type that is
+free for the whole period, or refuses when none is. Reservations can also be listed, looked up, canceled and availability checked through a REST API.
+
+## Functional requirements
+
+- Reserve a car of a given type at a desired date and time for a given number of days.
+- There are 3 types of cars: Sedan, SUV and Van.
+- The number of cars of each type is limited: 5 sedans, 3 SUVs and 2 vans, set in
+  `src/main/resources/application.yml`.
+
+## Non-functional requirements
+
+- **Object-oriented design.** It's a recruitment task meant to test the good old object-oriented principles. A database with transactions and
+  constraints would make it simpler, but it would hide the domain design and basic concurrency issues e.g. overbooking.
+- **Unit tests** prove the system meets the functional requirements.
+- **Not production-ready, no infrastructure.** The task asks to avoid purely infrastructural elements, so everything is held in memory abd database is used.
+
+The design, with diagrams of the domain model and a database alternative, is in [`docs/design.md`](docs/design.md).
+
+## Prerequisites
+
+- JDK 27
+
+## Run
+
+```shell
+./gradlew test   # run the tests
+./gradlew run    # start the API on http://localhost:8080
+```
+
+## API
+
+| Method   | Path                                  | Response                                                                     |
+|----------|---------------------------------------|------------------------------------------------------------------------------|
+| `POST`   | `/reservations`                       | 201 with the reservation and its `id`, 409 if no car is free, 400 if invalid |
+| `GET`    | `/reservations?carType=`              | 200 with all reservations, or only those of `carType` if given               |
+| `GET`    | `/reservations/{id}`                  | 200 with the reservation, 404 if unknown                                     |
+| `DELETE` | `/reservations/{id}`                  | 200 with the reservation `CANCELLED`, 404 if unknown                         |
+| `GET`    | `/availability?carType=&start=&days=` | 200 with the number of free cars                                             |
+
+`carType` is `SEDAN`, `SUV` or `VAN`. `start` is a local date-time, e.g. `2027-06-01T10:00`. `days` is 1 to 365.
+
+```shell
+curl -i -X POST localhost:8080/reservations -H 'Content-Type: application/json' \
+     -d '{"carType":"VAN","start":"2027-06-01T10:00","days":3}'
+# 201 {"id":"…","carId":"…","carType":"VAN","startAt":"2027-06-01T10:00:00","endAt":"2027-06-04T10:00:00","status":"CONFIRMED"}
+
+curl localhost:8080/reservations
+
+curl 'localhost:8080/reservations?carType=VAN'
+
+curl localhost:8080/reservations/{id}
+
+curl -X DELETE localhost:8080/reservations/{id}
+# 200 {"id":"…","carId":"…","carType":"VAN","startAt":"2027-06-01T10:00:00","endAt":"2027-06-04T10:00:00","status":"CANCELLED","cancelledAt":"2026-12-21T17:10:48.913"}
+
+curl 'localhost:8080/availability?carType=VAN&start=2027-06-01T10:00&days=3'
+# {"carType":"VAN","start":"2027-06-01T10:00:00","days":3,"availableCars":2}
+```
+
+The same requests for IntelliJ's HTTP client are in [`src/main/resources/reservations.http`](src/main/resources/reservations.http).
+
+## Limitations
+
+- **In memory, one instance only, on purpose.** A crash or restart loses every reservation. The service can't be scaled out.
+  An easy fix is a shared database e.g. PostgreSQL with an exclusion constraint that makes overbooking impossible:
+  `EXCLUDE USING gist (car_id WITH =, tsrange(start_at, end_at) WITH &&) WHERE (status = 'CONFIRMED')`.
+  `car_id WITH =`
+  It was left out because the task asks for object-oriented design and to avoid purely infrastructural elements.
+  The constraint would do the overbooking check in SQL and hide the domain model that does it now.
+- **Not designed for high concurrency.** Booking uses pessimistic locking: each car is locked (`synchronized`) while
+  it's checked and booked and every request for a type tries the cars in the same order, so concurrent requests for
+  one type wait on each other. The locks aren't fair either, so a waiting request can be overtaken by later ones. The
+  results stay correct, but throughput drops as more clients book the same type at once.
+- **Availability** A car reported free can be booked by someone else before the client books it.
+  The booking itself is still safe.
+- **No idempotency.** A client that retries a `POST` after a retry can book twice. The fix is an
+  `Idempotency-Key` header, with a retry returning the original reservation.
+- **Local wall-clock time.**
+- **A booking can't start "now".** A start in the past is rejected, and that's checked to the millisecond. So a
+  start of 14:02 sent at 14:02:30 is already 30 seconds in the past and answers 400.
+- **Reservations are kept forever,** possible memory leak
+- **An interview proof of concept, far from production-ready.** It's missing:
+  - **Security:** no authentication or authorization, so anyone can read or cancel any reservation. No TLS (Transport Layer Security).
+  - **SLAs and SLOs:** no SLA committed to customers and no SLOs behind it e.g. 99.9% of bookings succeed within
+    300 ms
+  - **Observability:** only log lines. No metrics for e.g. latency, traffic, errors, saturation.
+    No tracing, health checks or dashboards.
+  - **Alerting and on-call**
+  - **Durability:** no persistence or backups
+  - **Availability and scalability:** a single instance, so a crash is an outage. No redundancy, no
+    horizontal scaling, no load testing or capacity planning.
+  - **Resiliency:**
+    - No rate limiting, backpressure or load shedding, so a burst of requests can overload the single instance.
+    - No request timeouts.
+    - No retries with backoff, so a transient failure fails the request.
+    - No circuit breakers on the REST API, so a flood of requests can take the service down.
+    - No bulkheads, e.g. a bounded connection pool for the database, so one slow dependency can tie up every thread.
+  - **Delivery:** no CI/CD pipeline, container image or infrasturcture/helm code etc.
+  - **API:** no versioning, and `GET /reservations` returns everything, with no pagination.
+- **The 365-day limit is an assumption.** The task sets no maximum rental length.
+
+---
+
+## Micronaut 5.2.10 Documentation
+
+- [User Guide](https://docs.micronaut.io/5.2.10/guide/index.html)
+- [API Reference](https://docs.micronaut.io/5.2.10/api/index.html)
+- [Configuration Reference](https://docs.micronaut.io/5.2.10/guide/configurationreference.html)
+- [Micronaut Guides](https://guides.micronaut.io/index.html)
+
+---
+
+- [Shadow Gradle Plugin](https://gradleup.com/shadow/)
+- [Micronaut Gradle Plugin documentation](https://micronaut-projects.github.io/micronaut-gradle-plugin/latest/)
+- [GraalVM Gradle Plugin documentation](https://graalvm.github.io/native-build-tools/latest/gradle-plugin.html)
+
+## Feature micronaut-aot documentation
+
+- [Micronaut AOT documentation](https://micronaut-projects.github.io/micronaut-aot/latest/guide/)
+
+## Feature serialization-jackson documentation
+
+- [Micronaut Serialization Jackson Core documentation](https://micronaut-projects.github.io/micronaut-serialization/latest/guide/)
+
+## How the project was setup
+
+### Installed Micronaut CLI
+
+```shell
+choco install micronaut
+```
+
+### Created the app
+
+```mn create-app com.statestreet.recruitment-task```
