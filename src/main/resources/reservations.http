@@ -1,4 +1,5 @@
-# Run from the top: the first request sets {{start}} to one hour from now
+# Each request that uses {{start}} sets it to one hour from now.
+# Run a section's "Reserve" request before its "Get" and "Cancel": they use the id it saves.
 @host = http://localhost:8080
 
 # --- Van ---
@@ -8,6 +9,7 @@
 GET {{host}}/availability?carType=VAN&start={{start}}&days=3
 
 ### Reserve a van for 3 days
+< {% client.global.set("start", new Date(Date.now() + 3600000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)); %}
 POST {{host}}/reservations
 Content-Type: application/json
 
@@ -31,9 +33,11 @@ GET {{host}}/reservations?carType=VAN
 # --- Sedan ---
 
 ### Availability of sedans for 3 days
+< {% client.global.set("start", new Date(Date.now() + 3600000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)); %}
 GET {{host}}/availability?carType=SEDAN&start={{start}}&days=3
 
 ### Reserve a sedan for 3 days
+< {% client.global.set("start", new Date(Date.now() + 3600000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)); %}
 POST {{host}}/reservations
 Content-Type: application/json
 
@@ -57,9 +61,11 @@ GET {{host}}/reservations?carType=SEDAN
 # --- SUV ---
 
 ### Availability of SUVs for 3 days
+< {% client.global.set("start", new Date(Date.now() + 3600000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)); %}
 GET {{host}}/availability?carType=SUV&start={{start}}&days=3
 
 ### Reserve an SUV for 3 days
+< {% client.global.set("start", new Date(Date.now() + 3600000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)); %}
 POST {{host}}/reservations
 Content-Type: application/json
 
