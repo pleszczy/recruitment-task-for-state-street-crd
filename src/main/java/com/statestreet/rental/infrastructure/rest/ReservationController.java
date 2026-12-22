@@ -28,9 +28,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Controller
-// Getting off the Netty event loop
 @ExecuteOn(TaskExecutors.VIRTUAL)
 @RequiredArgsConstructor
 public class ReservationController {
@@ -68,6 +69,7 @@ public class ReservationController {
 
   @Error(exception = CarUnavailableException.class)
   public HttpResponse<ApiError> carUnavailable(CarUnavailableException e) {
+    log.info("Refused: {}", e.getMessage());
     return HttpResponse.status(HttpStatus.CONFLICT).body(new ApiError(e.getMessage()));
   }
 

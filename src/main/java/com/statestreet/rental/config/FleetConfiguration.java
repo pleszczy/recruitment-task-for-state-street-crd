@@ -10,12 +10,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Factory
 public class FleetConfiguration {
 
   @Context
   public Fleet buildCarFleet(FleetProperties properties) {
+    log.info("Building fleet of {} cars", properties.cars());
     return new Fleet(buildCars(properties.cars()));
   }
 
