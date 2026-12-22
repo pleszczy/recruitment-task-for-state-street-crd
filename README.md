@@ -50,15 +50,15 @@ More detail is in [`docs/design.md`](docs/design.md).
 ./gradlew run    # start the API on http://localhost:8080
 ```
 
-## API
+## The API
 
-| Method   | Path                                  | Response                                                                     |
-|----------|---------------------------------------|------------------------------------------------------------------------------|
-| `POST`   | `/reservations`                       | 201 with the reservation and its `id`, 409 if no car is free, 400 if invalid |
-| `GET`    | `/reservations?carType=`              | 200 with all reservations, or only those of `carType` if given               |
-| `GET`    | `/reservations/{id}`                  | 200 with the reservation, 404 if unknown                                     |
-| `DELETE` | `/reservations/{id}`                  | 200 with the reservation `CANCELLED`, 404 if unknown                         |
-| `GET`    | `/availability?carType=&start=&days=` | 200 with the number of free cars                                             |
+| Method and path | What it does | Success | Errors |
+|---|---|---|---|
+| `POST /reservations` | Book the first free car of the type | **201** + `Location: /reservations/{id}` | 400 invalid body, **409** no car free |
+| `GET /reservations?carType=VAN` | List reservations, optionally of one type | 200 | 400 unknown type |
+| `GET /reservations/{id}` | One reservation (also cancelled ones) | 200 | 400 malformed UUID, **404** unknown id |
+| `DELETE /reservations/{id}` | Cancel; frees the car for that period | 200 + the cancelled reservation | 400, 404 |
+| `GET /availability?carType=&start=&days=` | How many cars of the type are free for the whole period | 200 | 400 |
 
 `carType` is `SEDAN`, `SUV` or `VAN`. `start` is a local date-time, e.g. `2027-06-01T10:00`. `days` is 1 to 365.
 
@@ -81,6 +81,18 @@ curl 'localhost:8080/availability?carType=VAN&start=2027-06-01T10:00&days=3'
 ```
 
 The same requests for IntelliJ's HTTP client are in [`src/main/resources/reservations.http`](src/main/resources/reservations.http).
+
+## A booking, in plain words
+
+1. The client sends `{"carType":"SUV","start":"2027-01-10T10:00","days":3}`.
+2. Netty reads the bytes. Micronaut finds the route `POST /reservations` and turns the JSON into a `CreateReservationRequest` record, using a deserializer generated at compile time.
+3. The request moves to a **virtual thread** (because of `@ExecuteOn(TaskExecutors.VIRTUAL)`).
+4. A generated **validation proxy** checks `@NotNull`, `@FutureOrPresent`, `@Min(1)`, `@Max(365)`. If any fail, the response is 400 and your method never runs.
+5. `ReservationController.reserve` calls `fleet.reserve(SUV, start, 3)`.
+6. The `Fleet` builds `Period[start, start+3d)` and asks each SUV in turn: "`tryBook(period)`?"
+7. Each `Car.tryBook` is `synchronized`: under the car's own lock it checks for overlaps and, if free, adds the reservation. The first car that says yes ends the search.
+8. No car said yes → `CarUnavailableException` → the controller's `@Error` handler → **409**.
+9. A car said yes → the reservation goes into the `Fleet`'s `ConcurrentHashMap` index (by id) → the mapper turns it into a `ReservationResponse` → **201** with a `Location` header.
 
 ## Limitations
 
