@@ -1,6 +1,12 @@
 micronaut:
   application:
     name: recruitment-task
+  server:
+    netty:
+      access-logger:
+        enabled: true
+        # request line, status, time taken
+        log-format: '"%r" %s %Dms'
 fleet:
   cars:
     SEDAN: 5
