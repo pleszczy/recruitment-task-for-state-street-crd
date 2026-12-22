@@ -1,5 +1,5 @@
 # Each request that uses {{start}} sets it to one hour from now.
-# Run a section's "Reserve" request before its "Get" and "Cancel": they use the id it saves.
+# Each "Reserve" pushes its id onto the section's stack. "Get" and "Cancel" use the latest one, and "Cancel" pops it.
 @host = http://localhost:8080
 
 # --- Van ---
@@ -19,13 +19,23 @@ Content-Type: application/json
   "days": 3
 }
 
-> {% client.global.set("vanReservationId", response.body.id); %}
+> {%
+  if (response.status === 201) {
+    const ids = JSON.parse(client.global.get("vanReservationIds") || "[]");
+    ids.push(response.body.id);
+    client.global.set("vanReservationIds", JSON.stringify(ids));
+  }
+%}
 
-### Get the van reservation
+### Get the latest van reservation
+< {% request.variables.set("vanReservationId", JSON.parse(client.global.get("vanReservationIds") || "[]").slice(-1)[0]); %}
 GET {{host}}/reservations/{{vanReservationId}}
 
-### Cancel the van reservation
+### Cancel the latest van reservation
+< {% request.variables.set("vanReservationId", JSON.parse(client.global.get("vanReservationIds") || "[]").slice(-1)[0]); %}
 DELETE {{host}}/reservations/{{vanReservationId}}
+
+> {% client.global.set("vanReservationIds", JSON.stringify(JSON.parse(client.global.get("vanReservationIds") || "[]").slice(0, -1))); %}
 
 ### All van reservations
 GET {{host}}/reservations?carType=VAN
@@ -47,13 +57,23 @@ Content-Type: application/json
   "days": 3
 }
 
-> {% client.global.set("sedanReservationId", response.body.id); %}
+> {%
+  if (response.status === 201) {
+    const ids = JSON.parse(client.global.get("sedanReservationIds") || "[]");
+    ids.push(response.body.id);
+    client.global.set("sedanReservationIds", JSON.stringify(ids));
+  }
+%}
 
-### Get the sedan reservation
+### Get the latest sedan reservation
+< {% request.variables.set("sedanReservationId", JSON.parse(client.global.get("sedanReservationIds") || "[]").slice(-1)[0]); %}
 GET {{host}}/reservations/{{sedanReservationId}}
 
-### Cancel the sedan reservation
+### Cancel the latest sedan reservation
+< {% request.variables.set("sedanReservationId", JSON.parse(client.global.get("sedanReservationIds") || "[]").slice(-1)[0]); %}
 DELETE {{host}}/reservations/{{sedanReservationId}}
+
+> {% client.global.set("sedanReservationIds", JSON.stringify(JSON.parse(client.global.get("sedanReservationIds") || "[]").slice(0, -1))); %}
 
 ### All sedan reservations
 GET {{host}}/reservations?carType=SEDAN
@@ -75,13 +95,23 @@ Content-Type: application/json
   "days": 3
 }
 
-> {% client.global.set("suvReservationId", response.body.id); %}
+> {%
+  if (response.status === 201) {
+    const ids = JSON.parse(client.global.get("suvReservationIds") || "[]");
+    ids.push(response.body.id);
+    client.global.set("suvReservationIds", JSON.stringify(ids));
+  }
+%}
 
-### Get the SUV reservation
+### Get the latest SUV reservation
+< {% request.variables.set("suvReservationId", JSON.parse(client.global.get("suvReservationIds") || "[]").slice(-1)[0]); %}
 GET {{host}}/reservations/{{suvReservationId}}
 
-### Cancel the SUV reservation
+### Cancel the latest SUV reservation
+< {% request.variables.set("suvReservationId", JSON.parse(client.global.get("suvReservationIds") || "[]").slice(-1)[0]); %}
 DELETE {{host}}/reservations/{{suvReservationId}}
+
+> {% client.global.set("suvReservationIds", JSON.stringify(JSON.parse(client.global.get("suvReservationIds") || "[]").slice(0, -1))); %}
 
 ### All SUV reservations
 GET {{host}}/reservations?carType=SUV
